@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Manyetik Alan Ölçer (Android)</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2b;
+      --border: #232f4b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .status-badge {
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    .status-badge.active { color: #86efac; border-color: #166534; background: #052e16; }
+    .status-badge.error { color: #fca5a5; border-color: #991b1b; background: #450a0a; }
+    .status-badge.sim { color: #7dd3fc; border-color: #075985; background: #082f49; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 9px 6px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #1e293b;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .aura-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px 0;
+      position: relative;
+    }
+
+    .aura-ring {
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(11, 15, 25, 0) 70%);
+      border: 2px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.25);
+      transition: box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .total-val {
+      font-size: 2.3rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .unit {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .delta-pill {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .axes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .axis-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .axis-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .axis-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: #0284c7;
+      border-color: #0369a1;
+      color: #fff;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .peak-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .peak-row strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    canvas {
+      width: 100%;
+      height: 120px;
+      display: block;
+      background: #0a0f1c;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-panel { display: none; flex-direction: column; gap: 10px; }
+    .mode-panel.active { display: flex; }
+
+    .info-box {
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      font-size: 0.72rem;
+      padding: 8px 4px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    .tip {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.4;
+      padding: 0 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Manyetik Alan Ölçer</h1>
+      <span id="statusBadge" class="status-badge">Bekleniyor</span>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-mode="sensor">Android Sensör</button>
+      <button class="tab-btn" data-mode="phyphox">Phyphox IP</button>
+      <button class="tab-btn" data-mode="sim">Simülasyon</button>
+    </div>
+
+    <!-- Mod Kontrol Panelleri -->
+    <div class="card">
+      <div id="panel-sensor" class="mode-panel active">
+        <button id="startSensorBtn" class="btn primary">Sensörü Başlat</button>
+        <div id="sensorMsg" class="info-box">
+          Telefonun manyetometre çipinden doğrudan <strong>X, Y, Z (µT)</strong> verisi okur. HTTPS bağlantısı gerekir.
+        </div>
+      </div>
+
+      <div id="panel-phyphox" class="mode-panel">
+        <div class="input-row">
+          <input id="phyphoxUrl" type="text" placeholder="Örn: http://yerel-ip:8080" />
+          <button id="connectPhyphoxBtn" class="btn primary">Bağlan</button>
+        </div>
+        <div id="phyphoxMsg" class="info-box">
+          Phyphox uygulamasında <strong>Magnetometer → Allow remote access</strong> açıp verilen adresi buraya yapıştırın. (Not: HTTPS sayfadan HTTP yerel IP'ye bağlanırken tarayıcı engelleyebilir.)
+        </div>
+      </div>
+
+      <div id="panel-sim" class="mode-panel">
+        <div class="preset-grid">
+          <button class="preset-btn" onclick="setPreset(22, 18, -32)">Sıradan Taş</button>
+          <button class="preset-btn" onclick="setPreset(48, 35, -60)">Zayıf Mineral</button>
+          <button class="preset-btn" onclick="setPreset(140, 120, -190)">Güçlü Mıknatıs</button>
+        </div>
+        <div class="slider-row">
+          <span>X Ekseni: <strong id="simXLabel">22</strong> µT</span>
+          <input id="simX" type="range" min="-250" max="250" value="22" />
+        </div>
+        <div class="slider-row">
+          <span>Y Ekseni: <strong id="simYLabel">18</strong> µT</span>
+          <input id="simY" type="range" min="-250" max="250" value="18" />
+        </div>
+        <div class="slider-row">
+          <span>Z Ekseni: <strong id="simZLabel">-32</strong> µT</span>
+          <input id="simZ" type="range" min="-250" max="250" value="-32" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Ana Gösterge -->
+    <div class="card">
+      <div class="aura-wrap">
+        <div id="auraRing" class="aura-ring">
+          <div id="totalVal" class="total-val">0.0</div>
+          <div class="unit">µT (Toplam)</div>
+          <div id="deltaVal" class="delta-pill">Δ 0.0 µT</div>
+        </div>
+      </div>
+
+      <div class="axes-grid">
+        <div class="axis-box">
+          <div class="axis-label">X EKSENİ</div>
+          <div id="valX" class="axis-val">0.0</div>
+        </div>
+        <div class="axis-box">
+          <div class="axis-label">Y EKSENİ</div>
+          <div id="valY" class="axis-val">0.0</div>
+        </div>
+        <div class="axis-box">
+          <div class="axis-label">Z EKSENİ</div>
+          <div id="valZ" class="axis-val">0.0</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="tareBtn" class="btn primary">Sıfırla / Referans Al</button>
+        <button id="resetPeakBtn" class="btn">Peak Sıfırla</button>
+      </div>
+
+      <div class="peak-row">
+        <span>Referans (Ortam): <strong id="baselineVal">0.0 µT</strong></span>
+        <span>Maks. Fark (Peak): <strong id="peakVal">0.0 µT</strong></span>
+      </div>
+    </div>
+
+    <!-- Canlı Grafik -->
+    <div class="card">
+      <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px; font-weight:600;">
+        Canlı Değişim Grafiği (Δ µT — Son 60 Okuma)
+      </div>
+      <canvas id="chartCanvas" width="440" height="120"></canvas>
+    </div>
+
+    <div class="tip">
+      İpucu: En iyi sonuç için taşı veya metal nesneyi telefonun üst/arka kısmındaki manyetometre çipine yavaşça yaklaştırın.
+    </div>
+  </div>
+
+  <script>
+    let currentMode = 'sensor';
+    let magSensor = null;
+    let phyphoxTimer = null;
+    let lastTotal = 0;
+    let baseline = 0;
+    let peakDelta = 0;
+    const historyData = new Array(60).fill(0);
+
+    const statusBadge = document.getElementById('statusBadge');
+    const totalValEl = document.getElementById('totalVal');
+    const deltaValEl = document.getElementById('deltaVal');
+    const valXEl = document.getElementById('valX');
+    const valYEl = document.getElementById('valY');
+    const valZEl = document.getElementById('valZ');
+    const baselineValEl = document.getElementById('baselineVal');
+    const peakValEl = document.getElementById('peakVal');
+    const auraRing = document.getElementById('auraRing');
+    const canvas = document.getElementById('chartCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function setStatus(text, type = '') {
+      statusBadge.textContent = text;
+      statusBadge.className = 'status-badge ' + type;
+    }
+
+    function stopAllSources() {
+      if (magSensor) {
+        try { magSensor.stop(); } catch (_) {}
+        magSensor = null;
+      }
+      if (phyphoxTimer) {
+        clearInterval(phyphoxTimer);
+        phyphoxTimer = null;
+      }
+    }
+
+    function updateReading(x, y, z) {
+      const total = Math.sqrt(x * x + y * y + z * z);
+      lastTotal = total;
+      const delta = Math.abs(total - baseline);
+
+      if (delta > peakDelta) {
+        peakDelta = delta;
+      }
+
+      valXEl.textContent = x.toFixed(1);
+      valYEl.textContent = y.toFixed(1);
+      valZEl.textContent = z.toFixed(1);
+      totalValEl.textContent = total.toFixed(1);
+      deltaValEl.textContent = `Δ ${delta.toFixed(1)} µT`;
+      baselineValEl.textContent = `${baseline.toFixed(1)} µT`;
+      peakValEl.textContent = `${peakDelta.toFixed(1)} µT`;
+
+      // Renk ve parlaklık tepkisi
+      let color = '#38bdf8';
+      let glow = 'rgba(56, 189, 248, 0.25)';
+      if (delta >= 50) {
+        color = '#ef4444';
+        glow = 'rgba(239, 68, 68, 0.45)';
+      } else if (delta >= 15) {
+        color = '#f59e0b';
+        glow = 'rgba(245, 158, 11, 0.35)';
+      } else if (delta >= 4) {
+        color = '#22c55e';
+        glow = 'rgba(34, 197, 94, 0.32)';
+      }
+
+      auraRing.style.borderColor = color;
+      auraRing.style.boxShadow = `0 0 ${24 + Math.min(delta, 40)}px ${glow}`;
+      auraRing.style.background = `radial-gradient(circle, ${glow} 0%, rgba(11,15,25,0) 70%)`;
+
+      historyData.push(delta);
+      if (historyData.length > 60) historyData.shift();
+      drawChart(color);
+    }
+
+    function drawChart(strokeColor) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const maxVal = Math.max(20, ...historyData);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        const y = (h / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      historyData.forEach((v, i) => {
+        const x = (i / (historyData.length - 1)) * w;
+        const y = h - (v / maxVal) * (h - 14) - 6;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    // Sekme geçişleri
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+        document.getElementById(`panel-${currentMode}`).classList.add('active');
+        stopAllSources();
+
+        if (currentMode === 'sim') {
+          setStatus('Simülasyon', 'sim');
+          applySim();
+        } else {
+          setStatus('Bekleniyor', '');
+        }
+      });
+    });
+
+    // Android Magnetometer API
+    document.getElementById('startSensorBtn').addEventListener('click', () => {
+      stopAllSources();
+      const msg = document.getElementById('sensorMsg');
+
+      if (!('Magnetometer' in window)) {
+        setStatus('Desteklenmiyor', 'error');
+        msg.innerHTML = 'Bu tarayıcıda <strong>Magnetometer API</strong> aktif değil. Android Chrome/Brave kullanın veya <strong>Phyphox IP / Simülasyon</strong> moduna geçin.';
+        return;
+      }
+
+      try {
+        magSensor = new Magnetometer({ frequency: 20 });
+        magSensor.addEventListener('reading', () => {
+          updateReading(magSensor.x || 0, magSensor.y || 0, magSensor.z || 0);
+        });
+        magSensor.addEventListener('error', (event) => {
+          setStatus('İzin Hatası', 'error');
+          msg.innerHTML = `Sensör hatası: <strong>${event.error.name}</strong>. HTTPS bağlantı olduğundan emin olun veya <strong>Phyphox IP</strong> modunu deneyin.`;
+        });
+        magSensor.start();
+        setStatus('Sensör Aktif', 'active');
+        msg.textContent = 'Canlı veri alınıyor. Ortam alanını sıfırlamak için "Sıfırla / Referans Al" butonuna basın.';
+      } catch (err) {
+        setStatus('Hata', 'error');
+        msg.innerHTML = `Başlatılamadı: <strong>${err.message}</strong>`;
+      }
+    });
+
+    // Phyphox Bağlantısı
+    document.getElementById('connectPhyphoxBtn').addEventListener('click', () => {
+      stopAllSources();
+      const rawUrl = document.getElementById('phyphoxUrl').value.trim().replace(/\/+$/, '');
+      const msg = document.getElementById('phyphoxMsg');
+      if (!rawUrl) {
+        msg.textContent = 'Lütfen geçerli bir Phyphox adresi girin.';
+        return;
+      }
+
+      setStatus('Bağlanıyor...', '');
+      phyphoxTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`${rawUrl}/get?magX&magY&magZ`);
+          const data = await res.json();
+          const x = data.buffer?.magX?.buffer?.[0] ?? 0;
+          const y = data.buffer?.magY?.buffer?.[0] ?? 0;
+          const z = data.buffer?.magZ?.buffer?.[0] ?? 0;
+          setStatus('Phyphox Aktif', 'active');
+          updateReading(x, y, z);
+        } catch (err) {
+          setStatus('Bağlantı Hatası', 'error');
+          msg.textContent = 'Veri çekilemedi. Adresin doğru olduğundan ve aynı ağda olduğunuzdan emin olun.';
+        }
+      }, 300);
+    });
+
+    // Simülasyon kontrolleri
+    const simX = document.getElementById('simX');
+    const simY = document.getElementById('simY');
+    const simZ = document.getElementById('simZ');
+
+    function applySim() {
+      const x = parseFloat(simX.value);
+      const y = parseFloat(simY.value);
+      const z = parseFloat(simZ.value);
+      document.getElementById('simXLabel').textContent = x;
+      document.getElementById('simYLabel').textContent = y;
+      document.getElementById('simZLabel').textContent = z;
+      updateReading(x, y, z);
+    }
+
+    function setPreset(x, y, z) {
+      simX.value = x;
+      simY.value = y;
+      simZ.value = z;
+      applySim();
+    }
+
+    [simX, simY, simZ].forEach(el => el.addEventListener('input', applySim));
+
+    // Sıfırlama butonları
+    document.getElementById('tareBtn').addEventListener('click', () => {
+      baseline = lastTotal;
+      peakDelta = 0;
+      updateReading(
+        parseFloat(valXEl.textContent) || 0,
+        parseFloat(valYEl.textContent) || 0,
+        parseFloat(valZEl.textContent) || 0
+      );
+    });
+
+    document.getElementById('resetPeakBtn').addEventListener('click', () => {
+      peakDelta = 0;
+      peakValEl.textContent = '0.0 µT';
+    });
+
+    drawChart('#38bdf8');
+  </script>
+</body>
+</html>
